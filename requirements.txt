@@ -1,0 +1,13 @@
+langchain==0.3.0
+langchain-core==0.3.0
+langchain-community==0.3.0
+langchain-text-splitters
+langchain-google-genai
+langchain-pinecone
+langchain-huggingface
+tavily-python
+pypdf
+python-dotenv
+flask
+sentence-transformers
+gunicorn

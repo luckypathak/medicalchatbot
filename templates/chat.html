@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>MediCare AI • Health Dashboard</title>
+
+<!-- Fonts -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Bootstrap & Icons -->
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<!-- Libraries -->
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+:root {
+    --primary-teal: #26a69a;
+    --bot-bg: #f1f5f9;
+}
+
+body {
+    background: #f1f5f9;
+    font-family: 'Inter', sans-serif;
+    height: 100vh;
+    margin: 0;
+    display: flex;
+}
+
+/* Sidebar */
+.sidebar {
+    width: 300px;
+    background: linear-gradient(180deg, #020617, #0f172a);
+    color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    padding: 25px;
+}
+
+.nav-link-custom {
+    display: flex;
+    gap: 12px;
+    color: #94a3b8;
+    padding: 12px;
+    border-radius: 12px;
+    text-decoration: none;
+}
+
+.nav-link-custom.active {
+    background: rgba(38,166,154,0.15);
+    color: var(--primary-teal);
+}
+
+/* Health Tip */
+.health-card {
+    background: #1e293b;
+    border-radius: 16px;
+    padding: 15px;
+    margin-top: auto;
+}
+#tip-text {
+    font-size: 0.85rem;
+    color: #cbd5e1;
+}
+
+/* Main */
+.main-content {
+    flex: 1;
+    padding: 20px;
+}
+.chat-container {
+    background: white;
+    border-radius: 24px;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+}
+
+/* Header */
+.chat-header {
+    padding: 0.5rem 1.2rem;
+    margin-bottom: 9px;
+}
+.chat-title {
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: 0.3px;
+    margin: 0;
+}
+.chat-title span {
+    font-weight: 500;
+    color: #64748b;
+}
+
+.medical-note {
+    font-size: 0.65rem;
+    color: #64748b;
+    padding: 4px 12px;
+    margin: 0;
+    margin-left: 22px;
+    border-bottom: 1px dashed #e2e8f0;
+}
+
+
+/* Chat */
+.chat-body {
+    flex: 1;
+    padding: 25px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Messages */
+.msg {
+    max-width: 75%;
+    padding: 12px 18px;
+    border-radius: 18px;
+    margin-bottom: 14px;
+    font-size: 0.95rem;
+}
+.msg-user {
+    align-self: flex-end;
+    background: var(--primary-teal);
+    color: white;
+}
+.msg-bot {
+    align-self: flex-start;
+    background: var(--bot-bg);
+    color: #334155;
+    border-left: 4px solid var(--primary-teal);
+}
+.msg-bot::before {
+    content: "🩺 MediCare AI";
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 600;
+    color: #64748b;
+    margin-bottom: 4px;
+}
+.nav-link-custom:hover {
+    background: rgba(255,255,255,0.06);
+    color: #26a69a;
+}
+
+
+/* Footer */
+.chat-footer {
+    padding: 20px;
+    border-top: 1px solid #f1f5f9;
+}
+.input-wrapper {
+    background: #f1f5f9;
+    border-radius: 14px;
+    padding: 8px 18px;
+    display: flex;
+}
+.input-wrapper input {
+    border: none;
+    background: transparent;
+    flex: 1;
+    outline: none;
+}
+
+/* Mobile */
+@media(max-width:768px){
+    .sidebar { display:none; }
+    .chat-container { border-radius:0; }
+}
+</style>
+</head>
+
+<body>
+
+<!-- Sidebar -->
+<div class="sidebar">
+    <h5 class="fw-bold">🩺 MediCare AI</h5>
+    <a class="nav-link-custom active">
+    <i class="fas fa-comments"></i>
+    Consultation
+</a>
+
+<button class="nav-link-custom w-100 text-start border-0 bg-transparent"
+        id="newChatBtn">
+    <i class="fas fa-plus-circle"></i>
+    New Chat
+</button>
+
+
+<a class="nav-link-custom" id="exportChatBtn" style="cursor:pointer">
+    <i class="fas fa-file-pdf"></i>
+    Export Chat
+</a>
+<hr style="border-color:#334155">
+
+<input type="file" id="reportFile" accept="application/pdf" hidden>
+
+<button class="nav-link-custom w-100 text-start border-0 bg-transparent"
+        id="chooseReportBtn">
+    <i class="fas fa-upload"></i>
+    Choose Health Report (PDF)
+</button>
+
+<div id="selectedFileName" class="small mt-1"
+     style="color:#94a3b8; padding-left:12px;">
+    No file selected
+</div>
+
+<button class="nav-link-custom w-100 text-start border-0 bg-transparent"
+        id="analyzeReportBtn">
+    <i class="fas fa-file-medical"></i>
+    Analyze Report
+</button>
+
+
+
+    <div class="health-card">
+        <h6 class="small fw-bold" style="color:#26a69a">HEALTH TIP</h6>
+        <p id="tip-text">Stay hydrated!</p>
+    </div>
+</div>
+
+<!-- Main -->
+<div class="main-content">
+<div class="chat-container">
+
+<div class="chat-header">
+    <h3 class="chat-title">
+    🩺 MediCare AI <span>Consultation</span>
+</h3>
+
+</div>
+
+<div class="medical-note">
+    ℹ️ Informational use only. Not a replacement for professional medical advice.
+</div>
+
+<div id="chatWindow" class="chat-body export-area">
+    <div class="msg msg-bot">
+        Hello! Please describe your symptoms or ask a health-related question.
+    </div>
+</div>
+
+<div class="chat-footer">
+<form id="chatForm">
+<div class="input-wrapper">
+    <input id="userInput" placeholder="Type your message..." autocomplete="off">
+    <button class="btn ms-2" style="background:#26a69a;color:white">
+        <i class="fas fa-paper-plane"></i>
+    </button>
+</div>
+</form>
+</div>
+
+</div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script>
+$(function(){
+
+/* Health tips */
+const tips = [
+    "Stay hydrated! Drink water regularly.",
+    "Sleep 7–9 hours to support immunity.",
+    "Light daily walking improves circulation.",
+    "Balanced meals support digestion."
+];
+let tipIndex = 0;
+setInterval(() => {
+    $("#tip-text").fadeOut(300, function(){
+        tipIndex = (tipIndex + 1) % tips.length;
+        $(this).text(tips[tipIndex]).fadeIn(300);
+    });
+}, 5000);
+
+const chatWindow = $("#chatWindow");
+
+/* User message */
+function appendUser(text){
+    chatWindow.append(`<div class="msg msg-user">${text}</div>`);
+    chatWindow.scrollTop(chatWindow[0].scrollHeight);
+}
+
+/* STREAMING BOT MESSAGE */
+function streamBot(text){
+    const el = $(`<div class="msg msg-bot"><div class="bot-text"></div></div>`);
+    chatWindow.append(el);
+
+    let i = 0;
+    const interval = setInterval(() => {
+        el.find(".bot-text").html(marked.parse(text.slice(0, i++)));
+        chatWindow.scrollTop(chatWindow[0].scrollHeight);
+        if (i > text.length) clearInterval(interval);
+    }, 15);
+}
+
+/* Form submit */
+$("#chatForm").submit(e => {
+    e.preventDefault();
+    const msg = $("#userInput").val().trim();
+    if(!msg) return;
+
+    appendUser(msg);
+    $("#userInput").val("");
+
+    $.post("/get", { msg }, data => {
+        streamBot(data.answer);
+    }).fail(() => {
+        streamBot("Unable to connect. Please try again.");
+    });
+});
+
+/* ✅ NEW CHAT */
+$("#newChatBtn").on("click", function (e) {
+    e.preventDefault();
+
+    chatWindow.html(`
+        <div class="msg msg-bot">
+            Hello! Please describe your symptoms or ask a health-related question.
+        </div>
+    `);
+});
+
+/* ✅ EXPORT CHAT */
+$("#exportChatBtn").on("click", function () {
+    const element = document.querySelector(".export-area");
+
+    const opt = {
+        margin: 0.5,
+        filename: "medicare-chat.pdf",
+        image: { type: "jpeg", quality: 0.98 },
+        html2canvas: { scale: 2 },
+        jsPDF: { unit: "in", format: "letter", orientation: "portrait" }
+    };
+
+    html2pdf().set(opt).from(element).save();
+});
+$("#chooseReportBtn").on("click", function () {
+    document.getElementById("reportFile").click();
+});
+
+$("#reportFile").on("change", function () {
+    const fileName = this.files.length ? this.files[0].name : "No file selected";
+    $("#selectedFileName").text(fileName);
+});
+
+$("#analyzeReportBtn").on("click", function () {
+    const fileInput = document.getElementById("reportFile");
+
+    if (!fileInput.files.length) {
+        alert("Please upload a PDF report first.");
+        return;
+    }
+
+    const formData = new FormData();
+    formData.append("file", fileInput.files[0]);
+
+    chatWindow.append(`
+        <div class="msg msg-bot">
+            Analyzing your report, please wait...
+        </div>
+    `);
+
+    fetch("/analyze-report", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        streamBot(data.answer);
+        fileInput.value = ""; // reset
+    })
+    .catch(() => {
+        streamBot("Failed to analyze the report. Please try again.");
+    });
+});
+
+
+});
+</script>
+
+</body>
+</html>
