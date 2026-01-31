@@ -161,7 +161,8 @@ def chat():
         })
 
     # ---- TRUSTED ANSWER ----
-    final_answer = response if isinstance(response, str) else response.get("output_text", "")
+    final_answer = response["answer"]
+
 
     memory.chat_memory.add_user_message(msg)
     memory.chat_memory.add_ai_message(final_answer)
