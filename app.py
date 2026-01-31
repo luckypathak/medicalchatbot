@@ -161,7 +161,7 @@ def chat():
         })
 
     # ---- TRUSTED ANSWER ----
-    final_answer = response["answer"]
+    final_answer = response if isinstance(response, str) else response.get("output_text", "")
 
     memory.chat_memory.add_user_message(msg)
     memory.chat_memory.add_ai_message(final_answer)
@@ -172,7 +172,6 @@ def chat():
         "type": "rag",
         "sources": []
     })
-
 @app.route("/analyze-report", methods=["POST"])
 def analyze_report():
     if "file" not in request.files:
@@ -186,26 +185,25 @@ def analyze_report():
     if not file.filename.lower().endswith(".pdf"):
         return jsonify({"answer": "Please upload a PDF file only."}), 400
 
-    # Save temporarily
     with tempfile.NamedTemporaryFile(delete=False, suffix=".pdf") as temp:
         file.save(temp.name)
         pdf_path = temp.name
 
     try:
         report_text = extract_text_from_pdf(pdf_path)
-        if not is_likely_medical_text(report_text):
-            return jsonify({
-        "answer": (
-            "The uploaded PDF does not appear to be a medical or health-related "
-            "report. Please upload a medical report such as lab results, "
-            "hospital discharge summary, or test report."
-        )
-    })
-
 
         if not report_text.strip():
             return jsonify({
                 "answer": "Unable to read text from this PDF."
+            })
+
+        if not is_likely_medical_text(report_text):
+            return jsonify({
+                "answer": (
+                    "The uploaded PDF does not appear to be a medical or health-related "
+                    "report. Please upload a medical report such as lab results, "
+                    "hospital discharge summary, or test report."
+                )
             })
 
         chain = create_stuff_documents_chain(
@@ -214,13 +212,20 @@ def analyze_report():
         )
 
         response = chain.invoke({
-            "report_text": report_text[:15000]  # limit size for safety
+            "report_text": report_text[:15000]
         })
 
+        final_answer = response if isinstance(response, str) else response.get("output_text", "")
+
         return jsonify({
-            "answer": response,
+            "answer": final_answer,
             "type": "report"
         })
+
+    except Exception as e:
+        return jsonify({
+            "answer": "Error while analyzing the report. Please try again."
+        }), 500
 
     finally:
         os.remove(pdf_path)
