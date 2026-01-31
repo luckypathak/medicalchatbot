@@ -206,30 +206,25 @@ def analyze_report():
                 )
             })
 
-        chain = create_stuff_documents_chain(
-            chatModel,
-            report_prompt
+        prompt_text = report_prompt.format(
+            report_text=report_text[:15000]
         )
 
-        response = chain.invoke({
-            "report_text": report_text[:15000]
-        })
-
-        final_answer = response if isinstance(response, str) else response.get("output_text", "")
+        response = chatModel.invoke(prompt_text)
 
         return jsonify({
-            "answer": final_answer,
+            "answer": response.content,
             "type": "report"
         })
 
     except Exception as e:
+        print("Analyze report error:", e)  # 🔴 TEMP DEBUG
         return jsonify({
             "answer": "Error while analyzing the report. Please try again."
         }), 500
 
     finally:
         os.remove(pdf_path)
-
 
 # --------------------------------------------------
 # RUN APP
